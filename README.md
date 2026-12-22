@@ -6,6 +6,8 @@ The [interactive presentation](./index.html) follows a request from model loadin
 
 The presentation uses two connected examples. An 80 GiB GPU illustrates capacity planning for Llama 3 8B. A smaller simulation follows eight color-coded requests so individual tokens, memory allocations, and scheduling decisions remain visible.
 
+![Live engine at step 5. Request E starts prefill after D finishes, while A, B, and C continue decoding.](previews-v3/engine.png)
+
 ## Where GPU memory goes
 
 The model weights are shared by all requests. Each sequence also needs its own attention history, which grows as the model processes more tokens. The memory bar at the top of the presentation separates those costs.
@@ -20,6 +22,8 @@ With `--gpu-memory-utilization 0.90`, the example budgets 72 GiB of an 80 GiB GP
 | Headroom | 8 GiB | Memory outside the instance’s budget |
 
 The **52 GiB** cache estimate comes from subtracting 15 GiB and 5 GiB from the 72 GiB budget. The weights stay resident between requests. When a request finishes in the simulation, its blocks become available to other requests while the pool remains allocated.
+
+![The 80 GiB GPU budget splits into 15 GiB of weights, 5 GiB of runtime costs, 52 GiB of KV cache, and 8 GiB of headroom.](previews-v3/load.png)
 
 ## How many tokens fit in the KV cache?
 
@@ -41,6 +45,8 @@ With 16 token positions per page, the memory budget translates into a fixed numb
 | 52 GiB × 1,024 MiB/GiB ÷ 2 MiB | 26,624 pages |
 | 26,624 pages × 16 positions | 425,984 token positions |
 
+![KV cache calculation from 128 KiB per token to 2 MiB per page and 425,984 token positions.](previews-v3/math.png)
+
 The number of sequences that fit depends on their lengths. Each sequence occupies whole pages, including any unused positions in its last page.
 
 ## Why 64 users can be waiting
@@ -55,6 +61,8 @@ The calculator assumes one sequence per user. Each sequence has 512 prompt posit
 
 At 600 positions, **the scheduler’s 256-sequence limit** leaves 64 users waiting. At 2,048 positions, memory becomes the tighter constraint. Raising the sequence limit alone would leave the 208-sequence ceiling unchanged.
 
+![At 600 positions per sequence, memory fits 700 sequences but the scheduler admits only 256 of 320 users.](previews-v3/limits.png)
+
 These estimates assume a decode-only step with one token per active sequence and a budget of 2,048 tokens. Prompt processing shares that budget when prefill and decode run together.
 
 ## How a request grows during prefill and decode
@@ -68,6 +76,8 @@ Request A begins with a 30-token prompt. **Prefill** processes the prompt, write
 | Decode step 3 | 33 | 3 | The engine allocates another page. |
 | Decode step 4 | 34 | 3 | The model produces its fifth and final output token. |
 | Completion | 0 | 0 | All three pages return to the free pool. |
+
+![Request A fills two pages, then its third decode step places position 33 in physical page P9.](previews-v3/prefill.png)
 
 Prompt and decode data can share a page. The solid and striped cells show when each position entered the cache. The final sampled token needs no further decode step, which explains why five output tokens add only four cached positions.
 
@@ -90,6 +100,8 @@ The allocation comparison holds scheduling constant. Requests A–D have prompts
 | Fixed reservation | 16 | 134 | 0 |
 | On-demand paging | 8 | 6 | 8 |
 
+![The same four prompts occupy 16 pages with fixed reservations and eight pages with on-demand paging.](previews-v3/paging.png)
+
 Paging leaves **eight pages, or 16 MiB**, available for other work in this example. The smaller 16-page view makes the allocation decisions visible within the larger GPU memory pool.
 
 ## How continuous batching keeps slots busy
@@ -102,6 +114,8 @@ The scheduling comparison uses the same paged allocator on both sides. Eight req
 | 5 | D’s slot sits idle while A, B, and C decode. | E starts prefill in D’s slot while A, B, and C decode. |
 | 6 | A’s slot also sits idle. | F takes A’s slot. |
 | 12 | E, F, G, and H start together after B finishes. | E and F have already finished. G and H continue. |
+
+![Side-by-side timelines show E starting at step 5 with continuous batching and step 12 with static batching.](previews-v3/batching.png)
 
 Both runs perform eight prefills and 42 decode operations. Static batching takes **19 iterations** with 65.8% slot utilization. Continuous batching takes **15 iterations** with 83.3% slot utilization.
 
@@ -120,6 +134,8 @@ The live engine view shows how the token budget can also delay admission. With a
 | `--max-num-batched-tokens` | Limits the total token work shared across prefill and decode in an iteration. |
 
 The calculator recomputes page size, pool capacity, memory per sequence, and estimated running and waiting counts as these inputs change. It also shows the corresponding example vLLM launch command.
+
+![The calculator combines GPU memory, cache precision, engine flags, and demand to estimate running and waiting requests.](previews-v3/calculator.png)
 
 ## What the simulation measures
 
