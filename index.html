@@ -1,38 +1,839 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>vLLM Mechanics Lab</title>
-  <style>
-    :root{--bg:#07111f;--panel:#0c1c2e;--line:#27445f;--ink:#edf7ff;--muted:#90aabd;--cyan:#38d7ff;--purple:#a78bfa;--yellow:#ffd166;--green:#5eead4;--red:#fb7185;--block:#2767bd}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#163858 0,#07111f 42%,#040a13 100%);color:var(--ink);font:14px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}.shell{max-width:1660px;margin:auto;padding:30px 28px 36px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:800}.top{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}h1{font-size:clamp(25px,3vw,43px);line-height:1.05;margin:7px 0 0;letter-spacing:-.04em}.lead{color:var(--muted);max-width:520px;line-height:1.55;margin:0}.controls{display:flex;gap:9px;align-items:center}.button{background:#132b42;border:1px solid #31516d;color:var(--ink);border-radius:9px;padding:9px 13px;font-weight:700;cursor:pointer}.button:hover{border-color:var(--cyan)}.timeline{height:6px;flex:1;max-width:170px;background:#173047;border-radius:10px;overflow:hidden}.progress{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .2s}.grid{display:grid;grid-template-columns:1fr 1fr;gap:19px}.panel{background:linear-gradient(155deg,rgba(17,39,61,.97),rgba(7,20,34,.97));border:1px solid #24435e;border-radius:19px;overflow:hidden;box-shadow:0 18px 48px #0005}.panel-head{padding:20px 22px 15px;border-bottom:1px solid #203c56;display:flex;justify-content:space-between;gap:12px;align-items:start}.panel h2{font-size:20px;letter-spacing:-.025em;margin:4px 0}.sub{font-size:12px;color:var(--muted);line-height:1.45;max-width:410px}.badge{padding:5px 8px;border-radius:99px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:800;background:#102a41;color:var(--cyan);border:1px solid #285375;white-space:nowrap}.canvas{padding:20px;min-height:515px}.flow{display:grid;grid-template-columns:130px 34px 1fr;gap:0;align-items:start}.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#9fc4d8;margin:0 0 8px}.queue,.scheduler,.gpu,.done,.memory{border:1px solid var(--line);border-radius:12px;background:#091a2a;padding:11px}.request{height:28px;border-radius:6px;margin:7px 0;display:flex;align-items:center;padding:0 9px;font-weight:750;font-size:12px;opacity:.27;transform:translateX(-9px);transition:.35s}.request.live{opacity:1;transform:none}.a{background:#1f8aa2}.b{background:#7363c6}.c{background:#ca7c2e}.d{background:#bf456b}.e{background:#328d69}.rail{width:34px;height:100%;position:relative}.rail:after{content:"";position:absolute;top:77px;bottom:30px;left:15px;width:2px;background:#31546f}.rail:before{content:"";position:absolute;top:145px;left:10px;border:6px solid transparent;border-top-color:#5b8bad}.scheduler{margin-bottom:13px;height:76px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--purple);font-weight:800;background:#111b39;border-color:#4d4c92}.gpu{min-height:198px;background:linear-gradient(130deg,#0b2533,#0c1b36)}.gpuhead,.memhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;font-size:12px;font-weight:800}.slot{display:flex;align-items:center;gap:8px;margin:9px 0;min-height:29px}.slotname{width:17px;font-weight:800;color:#cceeff}.tokens{display:flex;gap:3px;flex:1}.token{width:18px;height:18px;border-radius:4px;background:#24435d;border:1px solid #40617c;opacity:.32;transition:.18s}.token.on{opacity:1;background:var(--cyan);border-color:#a2efff;box-shadow:0 0 11px #37d7ff77}.token.finish{background:var(--green);border-color:#c1fff2}.done{margin-top:13px;min-height:57px;display:flex;gap:6px;align-items:center}.done .request{margin:0;height:27px;opacity:.16;transform:none}.done .request.show{opacity:1}.static{margin-top:17px;border-top:1px solid #24435e;padding-top:13px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare{padding:10px;border-radius:9px;background:#091929;border:1px solid #21425c;font-size:11px;line-height:1.4;color:var(--muted)}.compare strong{display:block;color:var(--ink);font-size:11px;margin-bottom:5px}.compare em{color:var(--yellow);font-style:normal}.rightflow{display:grid;grid-template-columns:175px 1fr;gap:14px}.seqs{border:1px solid var(--line);border-radius:12px;padding:11px;background:#091a2a}.logical{padding:8px 0;border-bottom:1px solid #1d374e}.logical:last-child{border:0}.logical b{font-size:12px}.logical-row{display:flex;gap:3px;margin-top:6px}.logical i{width:22px;height:17px;background:#2a4c69;border:1px solid #4a6a85;border-radius:3px;font-style:normal;text-align:center;font-size:9px;color:#b9d8eb;opacity:.28;transition:.25s}.logical i.use{opacity:1;background:#2767bd;border-color:#72b3ff}.memory{min-height:364px;background:linear-gradient(135deg,#0b2432,#0d1931)}.pool{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0 18px}.block{aspect-ratio:1.35;border:1px solid #3b6384;background:#14324a;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#8bb8d2;transition:.25s}.block.owner-a{background:#176878;border-color:#55e1ed;color:#e6ffff}.block.owner-b{background:#5b4aa2;border-color:#b5a9ff;color:#f1edff}.block.owner-c{background:#ad6422;border-color:#ffd18d;color:#fff4de}.tables{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.table{border:1px solid #294c69;background:#08192b;border-radius:7px;padding:7px;font-size:10px;color:#a6c1d2;min-height:71px}.table strong{color:var(--ink);display:block;margin-bottom:5px}.mapping{display:flex;gap:3px}.map{height:16px;flex:1;background:#24445e;border-radius:3px;text-align:center;font-size:9px;line-height:16px}.free{margin-top:14px;padding-top:10px;border-top:1px solid #24465e;color:var(--green);font-size:11px;font-weight:800}.legend{display:flex;gap:12px;margin-top:12px;color:var(--muted);font-size:10px}.legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;background:var(--cyan)}.legend .lb:before{background:var(--purple)}.legend .lc:before{background:#cf7a29}.explain{margin-top:16px;color:#9bb6c7;font-size:12px;line-height:1.5}.step{color:var(--yellow);font-weight:800}@media(max-width:950px){.grid{grid-template-columns:1fr}.top{align-items:start;flex-direction:column}.rightflow{grid-template-columns:1fr}.canvas{min-height:0}.flow{grid-template-columns:115px 24px 1fr}.pool{grid-template-columns:repeat(6,1fr)}}@media(max-width:520px){.shell{padding:20px 14px}.flow{grid-template-columns:1fr}.rail{display:none}.static{grid-template-columns:1fr}.tables{grid-template-columns:1fr}.pool{grid-template-columns:repeat(4,1fr)}}
-  </style>
-</head>
-<body><main class="shell"><header class="top"><div><div class="eyebrow">vLLM execution model</div><h1>Two mechanisms. One fast inference engine.</h1></div><p class="lead">Watch scheduler slots and GPU KV-cache blocks change independently. Replay follows a representative generation timeline.</p><div class="controls"><button class="button" id="toggle">Pause</button><button class="button" id="reset">Replay</button><div class="timeline"><div class="progress" id="progress"></div></div></div></header>
-<section class="grid"><article class="panel"><header class="panel-head"><div><div class="eyebrow">Scheduling</div><h2>Continuous Batching <span style="color:var(--muted)">–</span> Dynamic Request Scheduling</h2><div class="sub">Finished sequences free slots at once. New work enters while active sequences keep decoding.</div></div><span class="badge" id="batchStep">Step 1</span></header><div class="canvas"><div class="flow"><div><div class="section-label">Waiting queue</div><div class="queue" id="queue"><div class="request a" data-q="A">Request A</div><div class="request b" data-q="B">Request B</div><div class="request c" data-q="C">Request C</div><div class="request d" data-q="D">Request D</div><div class="request e" data-q="E">Request E</div></div></div><div class="rail"></div><div><div class="scheduler">vLLM<br>Scheduler</div><div class="gpu"><div class="gpuhead"><span>GPU execution engine</span><span style="color:var(--cyan);font-size:10px">3 slots</span></div><div id="slots"></div></div><div class="done" id="done"><span class="section-label" style="margin:0 4px 0 0">Output</span></div></div></div><div class="static"><div class="compare"><strong>Traditional static batching</strong><em>A, B, C wait for slowest sequence.</em> Next batch starts only after all finish.</div><div class="compare"><strong>Continuous batching</strong><em>Finished sequences leave immediately.</em> Scheduler replaces them with waiting work.</div></div><p class="explain"><span class="step" id="batchCopy">Step 1:</span> Requests A, B, and C enter queue.</p></div></article>
-<article class="panel"><header class="panel-head"><div><div class="eyebrow">Memory</div><h2>PagedAttention <span style="color:var(--muted)">–</span> Efficient KV Cache Memory Management</h2><div class="sub">Logical token blocks map through per-sequence tables to fixed-size physical blocks in GPU memory.</div></div><span class="badge" id="pageStep">Step 1</span></header><div class="canvas"><div class="rightflow"><div><div class="section-label">Logical token positions</div><div class="seqs" id="logical"></div><div class="legend"><span>A</span><span class="lb">B</span><span class="lc">C</span></div></div><div class="memory"><div class="memhead"><span>GPU memory · KV cache block pool</span><span style="color:var(--green);font-size:10px" id="freeCount">12 free</span></div><div class="pool" id="pool"></div><div class="section-label">Block tables · logical block → physical block</div><div class="tables" id="tables"></div><div class="free" id="freeNote">Shared free block pool: blocks await allocation.</div></div></div><p class="explain"><span class="step" id="pageCopy">Step 1:</span> Request A begins generating tokens.</p></div></article></section></main>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vLLM v3 · From GPU memory to live inference</title>
+<style>
+:root {
+  --ink:#0F1B33; --sub:#52657d; --line:#d4ddea; --blue:#2563EB; --pale:#edf3ff;
+  --idle:#EBEFF5; --bg:#F5F7FA; --gray:#738198; --green:#0e887d;
+  --unit:clamp(12px,min(1.14vw,1.69vh),22px); --pad:1.25rem; --gap:1rem;
+  --stripe:repeating-linear-gradient(130deg,#F5F7FA 0 5px,#cdd6e4 5px 7px);
+  font:var(--unit)/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink);background:var(--bg); font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit;accent-color:var(--blue)}
+button,select{cursor:pointer;font-weight:600;transition:background .15s,color .15s,border-color .15s}
+button,a,select,input{touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid transparent;border-radius:.6rem;background:transparent;min-height:2.65rem;padding:0 .85rem;white-space:nowrap}
+button:hover:enabled,select:hover{background:#e7edf7}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:3px solid #6790ff;outline-offset:3px}
+button svg,svg.icon{width:1.2rem;height:1.2rem;flex-shrink:0;vertical-align:middle}
+a{color:var(--blue);text-underline-offset:.2em}
+header,footer{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(94%,92rem);margin:auto}
+header .wrap,footer .wrap,.row,.between,.legend,.brand,nav,.toolbar,.playback,.tag,.stack,.note,.symbols{display:flex;align-items:center}
+header .wrap,footer .wrap,.between{justify-content:space-between}
+header .wrap{height:4.65rem}
+.brand{font-size:1.48rem;letter-spacing:-.055em;font-weight:780;gap:.5rem}
+.brand svg{width:2.1rem;height:2.1rem}
+nav{gap:clamp(0px,.4vw,.5rem);height:100%}
+nav button{font-size:.94rem;color:var(--sub);height:100%;border-radius:0;padding:0 .7rem;position:relative}
+nav button[aria-current]{color:var(--blue)}
+nav button[aria-current]:after{content:"";position:absolute;bottom:-1px;left:.48rem;right:.48rem;height:3px;background:var(--blue)}
+.row{gap:.65rem}
+.toolbar{gap:.32rem}
+.square{padding:0;width:2.65rem}
+.outline,select{border:1px solid var(--line);background:white}
+#math{font-size:.92rem}
+#app{min-height:100svh;display:flex;flex-direction:column}
+main.wrap{display:flex;flex-direction:column;gap:var(--gap);padding:1.75rem 0;margin:auto;flex:1;justify-content:center}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem}
+h1{font-size:2.65rem;line-height:1.13;letter-spacing:-.046em;font-weight:750}
+.heading p{font-size:1.125rem;margin-top:.6rem;color:var(--sub);max-width:73rem}
+.eyebrow,.caps{font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);font-weight:750}
+.eyebrow{display:flex;gap:.7rem;align-items:center;margin-bottom:.55rem}
+.eyebrow:before{content:"";height:2px;width:1.9rem;background:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:1.15rem;padding:var(--pad);box-shadow:0 3px 6px #1d355306,0 1px 2px #1d355304;display:flex;flex-direction:column;gap:1.15rem;min-width:0}
+.panel .between,.panel .row{flex-wrap:wrap;gap:.55rem}
+h2{font-size:1.34rem;line-height:1.2;letter-spacing:-.025em}
+h3,.label{font-size:1rem;font-weight:650;letter-spacing:-.01em}
+.muted,.small,.legend,.symbols{color:var(--sub)}
+.small,.legend,.symbols{font-size:.91rem}
+.panel-title{display:flex;align-items:center;gap:.8rem}
+.panel-title .badge{flex:none;display:grid;place-items:center;width:2.65rem;height:2.65rem;background:var(--idle);border-radius:.7rem;color:#425578}
+.badge .icon{height:1.5rem;width:1.5rem}
+.bright .badge{background:var(--pale);color:var(--blue)}
+.panel-title p{font-size:.93rem;color:var(--sub);margin-top:.18rem}
+.rule{padding-top:1.05rem;border-top:1px solid #e6ebf3}
+.legend,.symbols{gap:1.25rem;flex-wrap:wrap}
+.legend span,.symbols span{display:inline-flex;align-items:center;gap:.45rem}
+.key{display:inline-block;width:1.05rem;height:1.05rem;border-radius:.23rem;border:1px solid #10254810}
+.busy{background:var(--blue)}
+.hatch{background:var(--stripe)}
+.empty{background:var(--idle)}
+.new{background:#0d9585}
+.note{padding:1rem 1.2rem;gap:.85rem;border-radius:.85rem;background:#e7efff;color:#1d3e82;font-size:1.04rem;line-height:1.45}
+.note svg.icon{width:1.45rem;height:1.45rem;color:var(--blue)}
+.note b{font-weight:700}
+.tag{min-height:1.6rem;background:var(--pale);color:#224fae;gap:.45rem;border-radius:2rem;font-size:.86rem;padding:.14rem .75rem;font-weight:650;white-space:nowrap}
+footer{border-top:1px solid var(--line);border-bottom:0}
+footer .wrap{min-height:5.35rem;gap:1.3rem}
+.playback{gap:.65rem;flex:1;max-width:53rem}
+.playback .row{gap:.15rem}
+.playback .square{width:2.4rem}
+.primary,.play{background:var(--blue);color:white}
+.primary:hover:enabled,.play:hover:enabled{background:#1644c1}
+.play{background:var(--ink);width:2.95rem;height:2.95rem;border-radius:50%;padding:0}
+.play svg{width:1.35rem;height:1.35rem}
+.range{margin:0;cursor:pointer;min-width:5rem;width:100%;height:1.8rem;background:transparent}
+input[type=range]{appearance:none;--fill:0%;border-radius:.4rem}
+input[type=range]::-webkit-slider-runnable-track{height:.38rem;border-radius:2rem;background:linear-gradient(to right,var(--blue) var(--fill),#dce3ef var(--fill))}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:white;border:solid .25rem var(--blue);height:1.12rem;width:1.12rem;border-radius:50%;margin-top:-.37rem;box-shadow:0 1px 4px #1d35532e}
+input[type=range]::-moz-range-track{height:.38rem;border-radius:2rem;background:linear-gradient(to right,var(--blue) var(--fill),#dce3ef var(--fill))}
+input[type=range]::-moz-range-thumb{background:white;border:solid .24rem var(--blue);height:.72rem;width:.72rem;border-radius:50%}
+.readout{font-size:.95rem;font-weight:600;min-width:7.5rem;text-align:center;white-space:nowrap}
+select{padding:.5rem .42rem;font-size:.93rem;border-radius:.5rem;min-height:2.45rem}
+#next,#back{height:2.95rem;padding:0 1.25rem}
+#next{min-width:8rem}
+[hidden]{display:none!important}
+dialog{border:1px solid var(--line);border-radius:1.15rem;background:#fff;color:var(--ink);padding:1.75rem;width:min(94vw,48rem);max-height:88svh;box-shadow:0 20px 100px #11254330}
+dialog::backdrop{background:#111e39a0}
+dialog h3{margin:1.2rem 0 .35rem}
+dialog p,dialog ul{color:var(--sub);line-height:1.55}
+dialog ul{margin:.4rem 0;padding-left:1.25rem}
+dialog .between{border-bottom:1px solid var(--line);padding-bottom:.7rem}
+dialog .comparison{grid-template-columns:6rem repeat(8,1fr);text-align:center}
+dialog .comparison span{text-align:center}
+
+
+/* The off-white canvas, slate surfaces and blue accents follow the original color scheme. */
+:root{--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--teal:#0E9488;--red:#c12c32;--pn:#EBEFF5}
+header .wrap{height:4.25rem}
+footer .wrap{min-height:4.65rem}
+nav button{padding:0 .65rem;font-size:.96rem}
+.brand small{font:650 .8rem var(--mono);letter-spacing:0;color:var(--sub);margin-left:.1rem}
+main.wrap{padding:1rem 0;gap:1rem;margin:auto}
+#scene{display:grid;gap:1rem;min-width:0}
+h1{font-size:2.3rem;letter-spacing:-.04em}
+.heading p{font-size:1.09rem;margin-top:.35rem;max-width:none}
+.heading{align-items:center}
+.chapter{font:600 .95rem var(--mono);color:var(--blue);white-space:nowrap;letter-spacing:.02em}
+.panel{gap:1rem;border-radius:1rem}
+.panel .between{gap:.45rem}
+.panel-title{gap:.7rem}
+.panel-title p{line-height:1.35}
+.panel-title .badge{background:var(--pn)}
+.panel.bright .badge{background:var(--pale)}
+.row{flex-wrap:wrap}
+.panel-title+.sub,.panel-title+.muted{margin-top:-.5rem}
+.grow{flex:1}
+.mono,code,pre{font-family:var(--mono);font-size:.94em;letter-spacing:-.02em}
+code{color:#174aa9;font-weight:550;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:0}
+.note{padding:.85rem 1.05rem}
+.sub{font-size:.97rem;color:var(--sub)}
+.blue{color:var(--blue)}
+.teal{color:#087d73}
+.red{color:var(--red)}
+.bold{font-weight:680}
+.soft{padding:1rem 1.1rem;background:#f1f5fb;border-radius:.7rem}
+.soft.teal{background:#e4f7f3}
+.stack{flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:.75rem}
+.stack .row{gap:.6rem}
+.rule{padding-top:.85rem;border-top:1px solid #dce3ee}
+.pairs{display:flex;flex-direction:column;justify-content:space-evenly;gap:.56rem}
+.pairs .between{gap:.75rem}
+.pairs b{white-space:nowrap}
+.pairs .between+.between{padding-top:.52rem;border-top:1px solid #e6ebf3}
+.num{line-height:1.2;font-size:2rem;font-weight:735;letter-spacing:-.045em}
+.rack{display:flex;gap:.6rem;justify-content:space-between;align-items:center}
+.rack>div{flex:1;min-width:0}
+.rack .num{font-size:1.65rem;white-space:nowrap}
+.rack>div+div{padding-left:1.25rem;border-left:1px solid var(--line)}
+.rack span{font-size:.91rem;color:var(--sub)}
+.rack em{font-size:.9rem;font-style:normal;color:var(--sub);font-weight:500;letter-spacing:0}
+#memory{display:grid;gap:.55rem}
+#memory .between{gap:.5rem;flex-wrap:wrap}
+.device{font-weight:700;display:flex;align-items:center;gap:.55rem;font-size:1.06rem}
+.device .icon{color:var(--blue)}
+.memBar{display:flex;gap:2px;background:white;box-shadow:0 0 0 1px #cfd9e6;border-radius:.65rem;overflow:hidden}
+.part{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;height:2.95rem;font-weight:680;color:white;font-size:1rem}
+.part.selected{box-shadow:inset 0 -4px #10204050}.weights{background:#64748B}
+.runtime{background:#94A3B8;color:#101f36}
+.pool{background:#2563EB}
+.spare{background:var(--stripe);color:var(--ink)}
+.miniKey{display:none;gap:.7rem;flex-wrap:wrap}
+.miniKey span{display:flex;align-items:center;gap:.3rem}
+.miniKey i{width:.85rem;height:.85rem;border-radius:.2rem}
+.memline{display:flex;align-items:center;justify-content:space-between;color:#40536d;gap:.65rem;font:530 .91rem/1.35 var(--mono);flex-wrap:wrap}
+.memline b{color:var(--ink)}
+.memline .blue{font-weight:650}
+.stages{display:grid;gap:.65rem}
+.stage{display:grid;grid-template-columns:2.1rem 1fr auto;gap:.82rem;text-align:left;white-space:normal;min-height:4.2rem;background:#f5f7fb;border:1px solid #e0e7f2;border-radius:.72rem;padding:.6rem .85rem}
+.stage[aria-pressed=true]{border-color:#75a1fb;background:#eaf2ff;color:#1946b0}
+.stage .id{height:2rem;width:2rem;background:#e1e8f2;display:grid;place-items:center;border-radius:50%;font-size:.95rem}
+.stage[aria-pressed=true] .id{background:var(--blue);color:white}
+.stage span small{display:block;color:var(--sub);font-size:.92rem;line-height:1.4;font-weight:450;margin-top:.12rem}
+.stage strong{font-size:1.15rem;letter-spacing:-.02em}
+.bigcalc{background:var(--pale);color:#1748af;padding:1rem 1.15rem;border-radius:.8rem}
+.bigcalc .num{margin-top:.3rem;font-size:2rem;line-height:1.25}
+.prompt{background:var(--q);color:white}
+.decode{background:repeating-linear-gradient(130deg,transparent 0 4px,#fff6 4px 6px),var(--q);color:white}
+.pill,button.pill{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:0;border-radius:.45rem;height:2.12rem;min-height:0;padding:0 .55rem;font-size:.95rem;font-weight:700;min-width:2.12rem}
+button[data-q]:hover:enabled{background-color:var(--q);filter:brightness(.87)}
+[data-q].dim{opacity:.33}
+[data-q].focus{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.tiny{font-size:.86rem;color:var(--sub)}
+.tokens,.cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:.22rem}
+.tokens i{display:grid;place-items:center;font-style:normal;height:2.45rem;border-radius:.33rem;font-size:.9rem;font-weight:600}
+.cells{gap:2px}
+.cells i{display:block;height:1.2rem;border-radius:2px}
+.math-row{display:grid;gap:.4rem}
+.formula{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:1.05rem;}
+.formula span{flex:1;font-weight:650;text-align:center;padding:.65rem .4rem;background:var(--pn);border-radius:.55rem}
+.formula span small{display:block;font-weight:450;color:var(--sub);font-size:.86rem}
+.cmd{padding:.85rem 1rem;background:#15243E;color:#e9f2ff;border-radius:.7rem}
+.cmd .cmd-title{font-weight:600;color:#a1c4ff;margin-bottom:.4rem;font-size:.9rem}
+.cmd pre{font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.option{display:flex;gap:.2rem;padding:.2rem;border-radius:.65rem;background:#e5ebf4;align-items:center}
+.option button{color:var(--sub);font-size:.95rem;padding:.2rem .9rem;min-height:2rem}
+.option button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #18274519;color:var(--blue);border-radius:.5rem}
+.badgelabel{font-size:.88rem;border-radius:1rem;padding:.3rem .75rem;font-weight:620;color:#176358;background:#e1f5ef;white-space:nowrap}
+.baseline .badge{color:var(--red);background:#ffeded}
+.optimized .badge{color:#08796f;background:#ddf5f0}
+.memgrid{display:grid;gap:.48rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.memgrid .page{border-radius:.55rem;min-height:3.2rem;padding:.42rem .6rem;display:flex;align-items:center;justify-content:space-between;border:1px solid #dce5f0;color:var(--sub);background:var(--idle);font-size:.88rem;gap:.25rem}
+.memgrid .page.filled{color:var(--ink);background:white;border-color:color-mix(in srgb,var(--q) 55%,#e4eafa);flex-direction:column;align-items:stretch;justify-content:center}
+.page .cells{gap:1px}
+.page .cells i{height:.77rem;border-radius:1px}
+.page .q{display:inline-flex;align-items:center;justify-content:center;padding:0 .35rem;border-radius:.26rem;line-height:1.38;font-size:.89rem}
+.page .between{font-size:.82rem;line-height:1.15}
+.page.hatch{background:var(--stripe);color:#4d5a70}
+.memgrid .page.newPage{outline:2px solid var(--q);outline-offset:1px}
+.map{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.95rem}
+.map span{display:flex;gap:.3rem;align-items:center}
+.timegrid{display:grid;gap:.24rem;grid-template-columns:2rem repeat(19,minmax(0,1fr))}
+.timegrid .axis{display:grid;place-items:center;color:var(--sub);font-size:.82rem;min-height:1.35rem;padding:0}
+.timegrid .axis.cur{background:#1b2a45;color:#fff;border-radius:.32rem}
+.timegrid .tick{border-radius:.33rem;display:grid;place-items:center;min-height:3.15rem;font-size:.94rem;font-weight:700;border:1px solid #1123420c;line-height:1.15;padding:.28rem 0}
+.timegrid small{font-weight:550;font-size:.75rem}
+.timegrid .cur.tick{outline:2px solid var(--ink);outline-offset:1px}
+.timegrid .tick.future[data-q]{color:color-mix(in srgb,var(--q) 72%,black);background:color-mix(in srgb,var(--q) 14%,white)}
+.timegrid .saved{display:grid;place-items:center;text-align:center;background:#e3f6f2;color:#007769;grid-row:2 / span 4;border-radius:.5rem;font-weight:650}
+.timeline .panel-title{align-items:center}
+.timeline .panel-title .badge{width:2.35rem;height:2.35rem}
+.request{display:grid;grid-template-columns:2.3rem 1.15fr 1fr 1fr .7fr;gap:.65rem;align-items:center;min-height:3.1rem;border-top:1px solid #e0e7f1;text-align:right;padding:.3rem .2rem;font-size:.98rem}
+.request>:nth-child(2){text-align:left}
+.request.head{color:var(--sub);min-height:1.85rem;font-size:.86rem;border:0}
+.request small{font-size:.86rem;color:var(--sub)}
+.request .pill{padding:0;height:2rem}
+#scene .request .pill{width:2rem;min-width:2rem}
+.live .panel{gap:.8rem}
+.live .queue{display:flex;align-items:center;gap:.6rem;min-height:2.2rem}
+.live .queue .label{min-width:7rem}
+.live .queue .pill{height:1.8rem;min-width:1.8rem;padding:0 .4rem}
+.live select{min-height:2.15rem;padding:.2rem .5rem}
+.toolbar select{color:var(--blue)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.25rem}
+.field{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-size:.93rem;line-height:1.2;border-top:1px solid #e3e8f0;min-height:2.75rem}
+.field input,.field select{min-width:0;width:5.7rem;border:1px solid #c7d2e1;padding:.4rem .35rem;min-height:2.18rem;border-radius:.42rem;color:var(--blue);background:#f7faff;font-size:.96rem;text-align:right;font-weight:630}
+.field input:disabled{color:var(--sub);background:var(--idle)}
+.field input:invalid{background:#fff0ee;border-color:var(--red)}
+.field input::placeholder{font-weight:400;font-size:.9rem}
+.calc .panel{gap:.57rem}.calc .soft{padding:.7rem 1rem}.calc .cmd pre{line-height:1.42}.calc .cmd{padding:.68rem .9rem}#calcNote:empty{display:none}.timegrid .tick.decode{background:var(--q)}
+.calc .pairs{gap:.43rem}
+.calc .pairs .between{padding-top:.36rem}
+.calc .rack .num{font-size:1.48rem}
+.calc .cmd{font-size:.91rem}
+.cmd button{padding:.25rem .7rem;min-height:1.8rem;background:#294364;color:#fff;font-size:.9rem}
+.cmd button:hover:enabled{background:#405f84}
+.validation{background:#fff0f0;color:#912329;padding:.8rem 1rem;border-radius:.65rem}
+#memory .validation{min-height:5rem;display:flex;align-items:center}
+#controls{max-width:54rem}
+#controls .row{flex-wrap:nowrap}
+#count{min-width:9.7rem}
+#next{min-width:9rem}
+dialog .between{gap:.5rem}
+dialog h3+ul li+li{margin-top:.4rem}
+@media(min-width:961px) and (max-height:800px){
+ :root{--pad:1.05rem;--gap:.9rem}
+ main.wrap,#scene{gap:.8rem}main.wrap{padding:.7rem 0}
+ header .wrap{height:3.9rem}footer .wrap{min-height:4.25rem}
+ .panel{gap:.85rem}.part{height:2.7rem}.memgrid .page{min-height:3rem}
+ .timegrid .tick{min-height:2.95rem}.note{padding:.72rem 1rem}
+}
+@media(max-width:1180px){
+ nav{gap:0}nav button{padding:0 .47rem}#math span{display:none}
+ .wrap{width:95%}.field input,.field select{width:5.15rem}
+}
+@media(max-width:960px){
+ :root{--unit:14px;--pad:1rem}
+ header .wrap{height:auto;flex-wrap:wrap;padding-top:.55rem}#math span{display:inline}
+ nav{width:100%;order:3;overflow:auto;justify-content:space-between;height:3.2rem}
+ .wrap{width:94%}.legend{gap:.7rem}.grid{grid-template-columns:1fr}
+ .heading{flex-wrap:wrap;gap:.3rem}.chapter{display:none}
+ .memline{font-size:.88rem}.memBar .part{font-size:.88rem}
+ #controls{flex-basis:100%}footer .wrap{padding:.65rem 0;flex-wrap:wrap;justify-content:center;gap:.65rem}
+ .panel .between{flex-wrap:wrap}.timegrid .tick{min-height:2.8rem}
+ .rack>div+div{padding-left:.8rem}
+}
+@media(max-width:650px){
+ :root{--unit:14px}h1{font-size:1.85rem}.heading p{font-size:1rem}.panel-title h2{font-size:1.15rem}
+ .part{height:1.5rem}.part span{display:none}.miniKey{display:flex;font-size:.86rem}
+ .memline{line-height:1.55;gap:.12rem}.memgrid{gap:.27rem}
+ .memgrid .page{padding:.32rem;min-height:2.9rem}.page .between{font-size:.74rem;gap:.15rem;flex-wrap:nowrap}
+ .page .cells{gap:0}.page .cells i{border-radius:0}.page .q{font-size:.72rem}
+ .timegrid{gap:1px;grid-template-columns:1.2rem repeat(19,minmax(0,1fr))}
+ .timegrid .axis,.timegrid .tick,.timegrid .saved{font-size:.66rem}.timegrid small{display:none}.timegrid .cur.tick{outline-width:1px;outline-offset:0}
+ .tokens i{font-size:.67rem;height:2rem}.tokens{gap:.12rem}
+ .formula{gap:.2rem;font-size:.89rem}.formula span{padding:.55rem .1rem}.formula span small{font-size:.73rem}
+ .stage{grid-template-columns:1.65rem 1fr auto;gap:.65rem;padding:.6rem}.stage strong{font-size:.95rem}.stage span small{font-size:.83rem}
+ .num,.bigcalc .num{font-size:1.5rem}.stage .id{width:1.7rem;height:1.7rem}
+ .rack .num,.calc .rack .num{font-size:1.24rem}.rack span{font-size:.82rem}.rack>div+div{padding-left:.4rem}
+ .inputs{grid-template-columns:1fr}.field input,.field select{width:7rem}
+ .request{font-size:.87rem;gap:.26rem;grid-template-columns:2rem 1.2fr 1fr 1fr .8fr}.request.head,.request small{font-size:.77rem}
+ .live .queue .label{min-width:5.6rem}.chips{gap:.28rem}.live .queue .pill{min-width:1.58rem;height:1.6rem}
+ footer{position:sticky;bottom:0;z-index:3}.playback{gap:.24rem}.playback .square{width:1.85rem}
+ .play{width:2.4rem;height:2.4rem}.range{min-width:2rem}#count{min-width:6.3rem;font-size:.76rem}
+ .playback select{padding:.2rem;max-width:4.1rem}
+ .note{font-size:.95rem}.option button{font-size:.84rem;padding:.3rem .55rem}
+ .panel-title .badge{width:2.1rem;height:2.1rem}
+}
+</style>
+<body>
+<div id="app">
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 36 36" role="img" aria-label="Stacked blocks"><path fill="#143698" d="M1 24 18 15 35 24 18 33Z"/><path fill="#4376f6" stroke="white" stroke-width="1.5" d="M0 17 18 8 36 17 18 27Z"/><path fill="#2456db" stroke="white" stroke-width="1.5" d="M0 10 18 1 36 10 18 20Z"/></svg>vLLM <small>v3</small></div>
+<nav id="nav" aria-label="Chapters"></nav>
+<div class="toolbar"><button id="math" class="outline" title="Guide and flags" aria-label="Guide and flags"><span>Guide &amp; flags</span></button><button id="full" class="square" aria-label="Full screen"></button></div>
+</div></header>
+<main class="wrap"><div id="memory"></div><div id="scene"></div></main>
+<footer><div class="wrap">
+<div class="playback" id="controls">
+<div class="row"><button id="reset" class="square"></button><button id="prev" class="square"></button><button id="play" class="play"></button><button id="step" class="square"></button></div>
+<input type="range" class="range" id="seek" aria-label="Timeline">
+<output class="readout" id="count" for="seek"></output>
+<select aria-label="Playback speed" id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<span id="chapterInfo" class="sub" hidden></span><button id="defaults" class="outline" hidden>Reset calculator</button>
+<div class="row"><button id="back" class="outline"></button><button id="next" class="primary"></button></div>
+</div></footer>
+</div>
+<dialog id="details" aria-labelledby="detailsTitle"><div class="between"><h2 id="detailsTitle">Guide &amp; flags</h2><button class="square" id="close" autofocus></button></div><div id="assumptions"></div></dialog>
 <script>
-const $=s=>document.querySelector(s),slots=$('#slots'),queue=$('#queue'),done=$('#done'),pool=$('#pool'),logical=$('#logical'),tables=$('#tables');
-const batchSteps=[
- ['Requests A, B, and C enter queue.', ['A','B','C'],['A','B','C'],{},[]],
- ['Scheduler admits A, B, and C to GPU execution.', ['D','E'],['A','B','C'],{A:1,B:1,C:1},[]],
- ['Each active sequence generates one token per decode iteration.', ['D','E'],['A','B','C'],{A:3,B:4,C:2},[]],
- ['Request B reaches its stop condition first.', ['D','E'],['A','B','C'],{A:4,B:6,C:4},[]],
- ['B exits its GPU slot immediately.', ['D','E'],['A','C'],{A:5,C:5},['B']],
- ['D enters B’s newly available slot. A and C never stop.', ['E'],['A','C','D'],{A:6,C:6,D:2},['B']],
- ['A completes. E enters while C and D keep decoding.', [],['C','D','E'],{C:7,D:4,E:2},['B','A']],
- ['Batch composition continues changing at every decode step.', [],['C','D','E'],{C:8,D:6,E:4},['B','A']]
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+ book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+ full:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5', exit:'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5',
+ left:'m10 5-7 7 7 7M3 12h18',right:'m14 5 7 7-7 7M3 12h18',close:'M5 5l14 14M19 5 5 19',
+ reset:'M3 10a9 9 0 1 1 2 8M3 4v6h6',prev:'M5 5v14m13-14-9 7 9 7Z',step:'M19 5v14M6 5l9 7-9 7Z',
+ play:'M7 4v16l13-8Z',pause:'M6 5h4v14H6ZM14 5h4v14h-4Z',
+ fixed:'M3 4h18v6H3ZM3 14h18v6H3ZM9 4v6m6 4v6',
+ grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+ slots:'M3 4h11v4H3Zm0 7h18v4H3Zm0 7h7v3H3Z',info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.5',
+ chip:'M5 5h14v14H5Zm4 4h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ list:'M4 5h16M4 12h16M4 19h16M9 3v4m6 3v4m-4 3v4',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2'
+};
+const icon = k => '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'"><path d="'+icons[k]+'"/></svg>';
+function action(id,k,name) {
+ const b=$(id); b.innerHTML=icon(k); b.title=name; b.setAttribute('aria-label',name);
+}
+const series=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+const pct=(n,d)=> (n*100/d).toFixed(1)+'%';
+const id=i=>String.fromCharCode(65+i);
+
+const colors=['#2563EB','#0B887D','#B75A10','#8045BD','#C43862','#0877A8','#687219','#495575'];
+const chapters=['Model load','KV math','Limits','Prefill','Paging','Batching','Live engine','Calculator'];
+const jobs=[30,47,14,31,29,44,15,16].map((p,i)=>({i,p,d:[4,10,6,3,5,4,7,3][i]}));
+const defaults={gpu:80,util:.90,weights:15,runtime:5,override:0,bytes:2,block:16,maxLen:4096,maxSeq:256,budget:2048,prompt:512,decode:88,users:320};
+const GiB=2**30, MiB=2**20;
+const ceil=(n,b=16)=>Math.ceil(n/b);
+let chapter=0,t=0,timer=null,focusJob=null,slots=4,budget=128,limitExample=0;
+const initial=[0,0,0,0,4,5,1,0];
+function estimate(c) {
+ const perToken=2*32*8*128*c.bytes,perPage=perToken*c.block;
+ const target=c.gpu*c.util, overhead=c.weights+c.runtime;
+ const poolBytes=c.override?Math.round(c.override*GiB):Math.floor(target*GiB+1e-5)-Math.round(overhead*GiB);
+ const pages=Math.floor(poolBytes/perPage),capacity=pages*c.block;
+ const length=c.prompt+c.decode, each=ceil(length,c.block);
+ const atLength=Math.floor(pages/each),atMax=Math.floor(pages/ceil(c.maxLen,c.block));
+ const concurrent=Math.min(atLength,c.maxSeq,c.budget);
+ const error=poolBytes<=0?'No KV space remains. Reduce the non-KV footprint or increase the GPU budget.':
+   poolBytes+Math.round(overhead*GiB)>c.gpu*GiB?'The manual KV allocation plus weights and runtime exceeds physical GPU memory.':
+   c.budget<c.maxSeq?'Set --max-num-batched-tokens at least as high as --max-num-seqs for this example.':
+   length>c.maxLen?'Prompt plus cached decode positions exceeds --max-model-len. Reduce the request length or raise the limit.':
+   !atMax?'The pool cannot hold a single maximum-length sequence. Reduce --max-model-len or add cache space.':'';
+ const pool=poolBytes/GiB;
+ return {perToken,perPage,pages,capacity,length,each,atLength,atMax,concurrent,pool,limit:pool+overhead,spare:c.gpu-overhead-pool,error};
+}
+const base=estimate(defaults);
+// Synthetic FCFS decode-first scheduler. Page IDs are local to the illustrated 16-block window.
+// A step shows the cache after that iteration's work and before finished requests release it.
+function run(n,b,continuous){
+ const active=Array(n).fill(null),frames=[],waiting=jobs.map(q=>q.i),done=[];
+ const order=Array.from({length:16},(_,i)=>(7+5*i)%16);
+ const owner=Array(16).fill(null);
+ let released=[];
+ while(waiting.length||active.some(Boolean)){
+   let left=b;
+   const admitted=[],newPages=[];
+   const mayAdmit=continuous||!active.some(Boolean);
+   function put(q,amount){
+     q.delta=amount;
+     if(q.pre<q.p){q.phase='Prefill';q.pre+=amount}
+     else {q.phase='Decode';q.dec+=amount}
+     left-=amount;
+     while(q.pages.length<ceil(q.pre+q.dec)){
+       const page=order.find(k=>owner[k]===null);
+       if(page===undefined)throw Error('Display window exceeded');
+       owner[page]=q.i;q.pages.push(page);newPages.push(page);
+     }
+   }
+   for(const q of active)if(q){
+     q.delta=0;
+     if(q.pre===q.p)put(q,1);
+   }
+   for(const q of active.filter(q=>q&&q.pre<q.p).sort((a,b)=>a.i-b.i)){
+     if(left)put(q,Math.min(left,q.p-q.pre));
+   }
+   for(let s=0;mayAdmit&&s<n&&left&&waiting.length;s++){
+     if(active[s])continue;
+     const i=waiting.shift();
+     const q={...jobs[i],pre:0,dec:0,pages:[]};
+     active[s]=q;admitted.push(i);put(q,Math.min(left,q.p));
+   }
+   const finishing=active.filter(q=>q&&q.dec===q.d).map(q=>q.i);
+   frames.push({active:structuredClone(active),waiting:[...waiting],done:[...done],released,admitted,finishing,newPages,work:b-left});
+   released=[];
+   active.forEach((q,s)=>{
+     if(q&&finishing.includes(q.i)){
+       q.pages.forEach(p=>owner[p]=null);released.push(q.i);done.push(q.i);active[s]=null;
+     }
+   });
+ }
+ frames.push({active,waiting,done,released,admitted:[],finishing:[],newPages:[],work:0});
+ return frames;
+}
+const fixed=run(4,128,false),continuous=run(4,128,true);
+let live=continuous;
+const duration=r=>r.length-1,frame=r=>r[Math.min(t-1,duration(r))];
+const busy=r=>pct(r.reduce((s,f)=>s+f.active.filter(q=>q&&q.delta).length,0),duration(r)*4);
+const active=f=>f.active.filter(Boolean);
+const sum=(items,fn)=>items.reduce((n,i)=>n+fn(i),0);
+const names=arr=>arr.map(id).join(', ');
+const join=(a,b,cls='')=>`<div class="between ${cls}"><span>${a}</span><span>${b}</span></div>`;
+const pair=(a,b)=>join(a,'<b>'+b+'</b>');
+const rows=items=>'<div class="pairs">'+items.map(([a,b])=>pair(a,b)).join('')+'</div>';
+const rack=items=>'<div class="rack">'+items.map(([value,label,color=''])=>`<div><div class="num ${color}">${value}</div><span>${label}</span></div>`).join('')+'</div>';
+const title=(k,h,p='')=>`<div class="panel-title"><div class="badge">${icon(k)}</div><div><h2>${h}</h2>${p?'<p>'+p+'</p>':''}</div></div>`;
+const heading=(h,p,extra='')=>`<div class="heading"><div><h1>${h}</h1><p>${p}</p></div>${extra||'<span class="chapter">0'+(chapter+1)+' / 08</span>'}</div>`;
+const note=html=>`<aside class="note">${icon('info')}<div>${html}</div></aside>`;
+const opt=(name,values,current)=>`<div class="option" role="group" aria-label="${name}">${values.map((v,i)=>`<button data-option="${i}" aria-pressed="${i===current}">${v}</button>`).join('')}</div>`;
+const legend=(...entries)=>`<div class="legend">${entries.map(([c,l])=>`<span><i class="key ${c}" style="--q:#2563eb"></i>${l}</span>`).join('')}</div>`;
+const pillar=(i,txt=id(i))=>`<span class="pill prompt" style="--q:${colors[i]}">${txt}</span>`;
+const mark=(i,cls,html,what)=>`<button data-q="${i}" aria-pressed="${focusJob===i}" class="${cls} ${focusJob===null?'':focusJob===i?'focus':'dim'}" style="--q:${colors[i]}" title="Request ${id(i)} · ${what}" aria-label="Request ${id(i)} · ${what}">${html}</button>`;
+const chips=(arr,what)=>`<div class="chips">${arr.length?arr.map(i=>mark(i,'pill prompt',id(i),what)).join(''):'<span class="sub">None</span>'}</div>`;
+const resetTrack=()=>focusJob===null?'<span class="tiny">Select a letter to track it</span>':'<button class="outline" id="track">Clear '+id(focusJob)+' ×</button>';
+function memory(c=defaults,m=base){
+ if(m.error&&(!m.pool||m.pool<0||m.spare<0))return `<div class="validation">${m.error}</div>`;
+ const parts=[['weights','Weights',c.weights],['runtime','Act.',c.runtime],['pool','KV cache pool',m.pool],['spare','Headroom',Math.max(0,m.spare)]];
+ let info=c.override?'Explicit KV size · '+fmt(m.limit)+' GiB total planned':`--gpu-memory-utilization ${c.util.toFixed(2)} &nbsp;·&nbsp; ${fmt(m.limit)} GiB usable`;
+ if(chapter===6){
+   const held=sum(active(frame(live)),q=>q.pages.length);
+   info=`0.90 · 72 GiB usable &nbsp;·&nbsp; ${held} / ${fmt(m.pages)} pages in use &nbsp;·&nbsp; ${held*2} MiB live KV allocation`;
+ }
+ const labels=parts.map(([cls,l,g])=>`<span><i class="${cls}"></i>${l} ${fmt(g)} GiB</span>`).join('');
+ const skinny=parts.some(([cls,l,g])=>g>0&&g/c.gpu<.055 || cls==='pool'&&g/c.gpu<.21 || cls==='weights'&&g/c.gpu<.15 || cls==='spare'&&g>0&&g/c.gpu<.095);
+ return `<div class="between"><div class="device">${icon('chip')} ${fmt(c.gpu)} GiB GPU <span class="muted">·</span> Llama 3 8B</div><span class="mono muted">${info}</span></div>
+ <div class="memBar" aria-label="Planned GPU memory">${parts.map(([cls,l,g])=>{
+   if(g<=0)return '';
+   const txt=l+' '+fmt(g)+' GiB';
+   const shown=g/c.gpu<(cls==='runtime'?.061:cls==='spare'?.099:.145)?fmt(g):l+' '+fmt(g)+(cls==='pool'||cls==='weights'?' GiB':'');
+   return `<div class="part ${cls} ${chapter===0&&['spare','weights','runtime','pool'][t]===cls?'selected':''}" style="flex:${g} 1 0" title="${txt}" aria-label="${txt}"><span>${skinny&&g/c.gpu<.09?'':shown}</span></div>`;
+ }).join('')}</div>
+ <div class="miniKey" ${skinny?'style="display:flex"':''}>${labels}</div>
+ <div class="memline"><span>KV/token = 2 (K,V) × 32 layers × 8 KV heads × 128 dim × ${c.bytes} B = <b>${m.perToken/1024} KiB</b></span>
+ <span>${c.block} tokens/page = <b>${fmt(m.perPage/MiB)} MiB</b></span><span class="blue">${fmt(m.pages)} pages = ${fmt(m.capacity)} tokens</span></div>`;
+}
+function loadModel(){
+ const stages=[
+ ['Set the GPU budget','Leave 10% outside this vLLM instance.','72 GiB','80 GiB × 0.90 = 72 GiB','The fraction limits this engine’s planned memory footprint. It does not measure how busy the GPU is.'],
+ ['Load the model weights','Keep the FP16 parameters resident.','15 GiB','8.03B × 2 bytes ≈ 15 GiB','Every request uses the same model weights. Loading the next request does not load a second copy of the model.'],
+ ['Estimate runtime memory','Allow for activations, graphs and buffers.','5 GiB','72 − 15 − 5 = 52 GiB','This example assumes 5 GiB for non-weight runtime costs. Real engines size the cache using available memory and runtime measurements.'],
+ ['Allocate the KV cache','Divide the remaining memory into pages.','52 GiB','52 GiB ÷ 2 MiB = 26,624 pages','The engine can reuse pages as requests finish. The reserved pool stays on the GPU while ownership of individual pages changes.']
+ ];
+ const s=stages[t];
+ return heading('How much GPU memory is left for requests?','Start with an 80 GiB GPU. Follow the four steps that turn a memory budget into a pool of reusable KV pages.')+
+ `<div class="grid"><section class="panel">${title('list','Model startup','The bar above shows the final memory plan.')}
+ <div class="stages">${stages.map(([h,d,n],i)=>`<button class="stage" data-step="${i}" aria-pressed="${t===i}"><span class="id">${i+1}</span><span>${h}<small>${d}</small></span><strong>${n}</strong></button>`).join('')}</div></section>
+ <section class="panel bright">${title('chip',s[0],'Step '+(t+1)+' of 4 · single GPU')}
+ <div class="bigcalc"><div class="mono">${['--gpu-memory-utilization 0.90','--dtype half · 57 GiB left in budget','Estimated runtime overhead','--block-size 16'][t]}</div><div class="num">${s[3]}</div></div>
+ <p class="grow">${s[4]}</p><div class="cmd"><div class="cmd-title">Example launch</div><pre>vllm serve meta-llama/Meta-Llama-3-8B \\
+  --dtype half --gpu-memory-utilization 0.90 \\
+  --block-size 16 --max-model-len 4096 \\
+  --max-num-seqs 256 --max-num-batched-tokens 2048</pre></div></section></div>`+
+ note('<b>Weights are shared.</b> The key and value (KV) cache stores the attention history of each active sequence. Longer histories use more pages.');
+}
+function math(){
+ return heading('From one token to 26,624 pages','Each layer stores a key and a value for every cached position. Their size depends on the model and the KV precision.')+
+ `<div class="grid"><section class="panel bright">${title('chip','1 · Size one cached token','Llama 3 8B · FP16 keys and values')}
+ <div class="stack grow"><div class="formula"><span>2<small>K and V</small></span>×<span>32<small>layers</small></span>×<span>8<small>KV heads</small></span>×<span>128<small>values</small></span>×<span>2 B<small>FP16</small></span></div>
+ ${rows([['One attention head','4,096 ÷ 32 = 128 values'],['One layer, keys and values','2 × 8 × 128 × 2 B = 4 KiB'],['All 32 layers','32 × 4 KiB = 128 KiB']])}
+ <div class="soft"><b>Grouped-query attention</b><p class="sub">32 query heads share 8 KV heads. Only those 8 sets of keys and values enter the cache per layer.</p></div></div></section>
+ <section class="panel optimized">${title('grid','2 · Fill one page, then the pool','One page is a KV block with 16 token positions.')}
+ <div class="stack grow"><div class="math-row">${pair('16 positions × 128 KiB','2 MiB per page')}${strip(16,0,0,0)}</div>
+ ${rows([['KV pool in MiB','52 × 1,024 = 53,248 MiB'],['Whole pages','53,248 ÷ 2 = 26,624']])}
+ <div class="soft teal">${rack([['26,624','Physical pages'],['× 16','Tokens per page'],['425,984','Token positions']])}</div></div></section></div>`+
+ note('<b>The pool counts cached positions.</b> Each request uses as many whole pages as its current history needs. Unused positions in its last page still occupy memory.');
+}
+function limits(){
+ const n=[600,2048,4096][limitExample],each=ceil(n),fit=Math.floor(base.pages/each),running=Math.min(fit,256);
+ return heading('How many users can run together?','Assume 320 users, one equal-length sequence each, and one token per sequence per decode step.',opt('Cached positions',['600 tokens','2,048','4,096'],limitExample))+
+ `<div class="grid"><section class="panel">${title('list','What the flags control','Example settings for a single GPU')}
+ <div class="pairs grow">${[
+ ['--gpu-memory-utilization','0.90','Sets the engine memory budget.'],
+ ['--kv-cache-memory-bytes','unset','An explicit per-GPU KV size overrides automatic sizing.'],
+ ['--max-model-len','4096','Caps the total prompt and output length per sequence.'],
+ ['--max-num-seqs','256','Caps sequences processed in one iteration.'],
+ ['--max-num-batched-tokens','2048','Caps tokens processed across prefill and decode per step.']
+ ].map(([flag,v,d])=>`<div>${pair('<code>'+flag+'</code>',v)}<p class="small">${d}</p></div>`).join('')}</div></section>
+ <section class="panel bright">${title('chip','From memory to a scheduling limit','Estimate for '+fmt(n)+' KV positions per sequence')}
+ <div class="bigcalc"><span>${fmt(n)} ÷ 16, rounded up = ${each} pages per sequence</span><div class="num">⌊26,624 ÷ ${each}⌋ = ${fit} sequences</div><div class="small">Round down to whole sequences.</div></div>
+ ${rows([['Fixed 4,096-token reservations',base.atMax+' sequences'],['Sequence limit per step',256],['Token budget for decode only','2,048 positions']])}
+ <div class="rule">${rack([[Math.min(running,320),'Can run','blue'],[320-Math.min(running,320),'Would wait'],[each*2+' MiB','KV per sequence']])}</div></section></div>`+
+ note(limitExample===0?'<b>Memory fits 700, but only 256 can run in one step.</b> The remaining 64 users wait. Paging alone cannot raise the sequence cap.':'<b>Memory is now the limit.</b> At this length the pool fills before the scheduler reaches 256 sequences. Leave space for further generation.');
+}
+function strip(pre,dec,offset,i,cls='tokens',unused='empty'){
+ return `<div class="${cls}" style="--q:${colors[i]}">${series(16,k=>{
+   const pos=offset+k;
+   return `<i class="${pos<pre?'prompt':pos<pre+dec?'decode':unused}">${cls==='tokens'&&pos<pre+dec?pos+1:''}</i>`;
+ })}</div>`;
+}
+function prefill(){
+ const q=t===5?null:continuous[t].active[0],n=q?q.pre+q.dec:0;
+ const pages=q?q.pages:[],newCount=t===0?2:t===3?1:0;
+ return heading('Prefill reads the prompt. Decode extends it.','Request A starts with 30 prompt tokens. Follow four decode iterations, then watch its pages return to the pool.')+
+ `<div class="grid"><section class="panel bright">${title('grid','Request A · logical blocks','Each square is one cached position. P numbers identify physical pages.')}
+ <div class="stack grow">${series(3,k=>`<div class="math-row">${pair('L'+k+(pages[k]!==undefined?' · GPU page P'+pages[k]:' · unallocated'),Math.min(16,Math.max(n-k*16,0))+' / 16')}${strip(q?.pre||0,q?.dec||0,k*16,0)}</div>`)}</div>
+ ${legend(['prompt','Prompt KV'],['decode','Decode KV'],['empty','Unused position'])}</section>
+ <section class="panel">${title('clock',t===5?'Completed':t?'Decode step '+t:'Prefill','Single request · before the next iteration')}
+ <div class="soft">${rack([[q?.pre||0,'Prompt tokens','blue'],[q?.dec||0,'Decode KV tokens'],[pages.length,'Pages held']])}</div>
+ ${rows([['KV written this step',t===5?'None':(t===0?'30 prompt positions':'1 decode position')],['New pages this step',newCount],['Generated tokens so far',Math.min(t+1,5)],['KV data / allocated',fmt(n/8)+' MiB / '+pages.length*2+' MiB']])}
+ <p class="sub">Prefill produces the first output token. Each decode step caches the previous output and predicts the next one.</p></section></div>`+
+ note(['<b>30 prompt positions need two pages.</b> Two slots remain in page P12.','<b>No new page.</b> The first decode KV position shares P12 with prompt KV.','<b>32 positions fill two pages.</b> Advance once to allocate another page.','<b>Position 33 opens P9.</b> A new logical block can map to any free physical page.','<b>A finishes after five output tokens.</b> Its final sampled token does not need a further decode step.','<b>Three pages released.</b> They are ready for another request. The pool and weights stay allocated.'][t]);
+}
+
+
+function pages(list,fixedMode=false,newPages=[]){
+ const mapping=Array(16).fill(null);
+ list.forEach(q=>{
+   const ids=fixedMode?Array.from({length:4},(_,j)=>4*q.i+j):q.pages;
+   ids.forEach((k,j)=>mapping[k]={q,j});
+ });
+ return `<div class="memgrid">${mapping.map((item,k)=>{
+   if(!item)return `<div class="page"><span>P${k}</span><span>Free</span></div>`;
+   const {q,j}=item;
+   const count=Math.max(0,Math.min(16,q.pre+q.dec-j*16));
+   if(!count)return `<div class="page hatch"><b>P${k}</b><span>${id(q.i)} held</span></div>`;
+   const data=`<div class="between"><span>P${k} <b class="q prompt">${id(q.i)}</b></span><b>${count}/16</b></div>${strip(q.pre,q.dec,j*16,q.i,'cells',fixedMode?'hatch':'empty')}`;
+   const cls='page filled'+(newPages.includes(k)?' newPage':'');
+   return chapter===6?mark(q.i,cls,data,'P'+k+' · logical block '+j+' · '+count+' positions'):`<div class="${cls}" style="--q:${colors[q.i]}">${data}</div>`;
+ }).join('')}</div>`;
+}
+function paging(){
+ const requests=active(continuous[0]).slice(0,t),used=sum(requests,q=>q.pre),current=requests.at(-1);
+ function side(fixedMode){
+   const held=fixedMode?t*4:sum(requests,q=>q.pages.length);
+   return `<section class="panel ${fixedMode?'baseline':'optimized'}">${fixedMode?title('fixed','Contiguous reservation','Reserve a 64-token maximum for each request.'):title('grid','PagedAttention','Map each logical block to an available physical page.')}
+   ${pages(requests,fixedMode)}
+   ${rack([[held+' / 16','Pages held'],[held*16-used,'Unused positions',fixedMode?'red':'teal'],[(16-held)*2+' MiB','Free here']])}
+   <div class="map rule">${pillar(current.i)} ${fixedMode?'Reserved pages P'+(current.i*4)+'–P'+(current.i*4+3):current.pages.map((p,j)=>'<span>L'+j+icon('right')+'P'+p+'</span>').join('')}</div></section>`;
+ }
+ return heading('Paging changes where KV data can live','Compare the same prompts in a 16-page example. Each request can grow to 64 positions. The scheduler is paused.')+
+ `<div class="grid">${side(true)}${side(false)}</div>`+
+ note(`<b>${used} prompt positions on both sides.</b> Hatching marks reserved space. PagedAttention reads scattered pages through a block table, saving ${t*4-sum(requests,q=>q.pages.length)} whole pages here.`);
+}
+function history(r){
+ let html='<div></div>'+series(19,j=>`<button class="axis ${j===t-1?'cur':''}" data-step="${j+1}" aria-label="Iteration ${j+1}">${j+1}</button>`);
+ for(let slot=0;slot<4;slot++){
+   html+='<div class="axis">S'+(slot+1)+'</div>';
+   html+=series(duration(r),j=>{
+     const q=r[j].active[slot],c='tick '+(j+1===t?'cur':j+1>t?'future':'');
+     if(!q)return `<div class="${c} empty muted">–</div>`;
+     return mark(q.i,c+' '+(q.phase==='Prefill'?'prompt':'decode'),id(q.i)+'<small>'+(q.phase==='Prefill'?'P':'D'+q.dec)+'</small>','Iteration '+(j+1)+' · '+q.phase);
+   });
+ }
+ if(r===continuous)html+='<div class="saved" style="grid-column:17 / -1">4 fewer<br>steps</div>';
+ return '<div class="timegrid">'+html+'</div>';
+}
+function batch(){
+ function side(r,dyn){
+   const f=frame(r);
+   return `<section class="panel timeline ${dyn?'optimized':'baseline'}"><div class="between">
+   ${title('slots',dyn?'Continuous batching':'Static batching',dyn?'Refill open slots each iteration.':'Wait for the longest request.')}
+   <b class="${dyn?'teal':'red'}">${duration(r)} steps · ${busy(r)} slots busy</b></div>
+   ${history(r)}<div class="between"><b>${active(f).length} running · ${f.waiting.length} waiting</b>${chips(f.waiting,'Waiting')}</div></section>`;
+ }
+ const a=frame(fixed),b=frame(continuous);
+ const why=t===5?'<b>D finished at step 4. E starts now.</b> Refilling slots keeps more work on the GPU. Slot use is not a measurement of GPU utilization.':
+ t===6?'<b>F replaces A.</b> The next request starts prefill alongside the other requests’ decode work.':
+ t>19?'<b>Same 8 prefills and 42 decode operations.</b> Continuous batching cuts idle slot-steps from 26 to 10. Actual step times vary.':
+ t>15?'<b>The continuous run finished in 15 steps.</b> The static run needs 19 steps. Step durations can vary.':
+ '<b>Paging controls placement. Scheduling controls timing.</b> Both runs use the same page allocator. Only the admission rule changes.';
+ return heading('When can the next request start?','Both runs use paged KV. Each row is a slot. P means prefill, D1 is the first decode step and pale cells show future work.',resetTrack())+
+ `<div class="grid">${side(fixed,false)}${side(continuous,true)}</div>`+note(focusJob===null?why:`<b>Request ${id(focusJob)}</b> · Static — ${status(a,focusJob)}. Continuous — ${status(b,focusJob)}.`);
+}
+function status(f,i){
+ const q=active(f).find(q=>q.i===i);
+ return q?(q.phase==='Prefill'?'prefill '+q.pre+'/'+q.p:'decode '+q.dec+'/'+q.d)+' · '+q.pages.length+' pages':f.waiting.includes(i)?'waiting':'finished, pages released';
+}
+function selection(key,label,options,current){
+ return `<label class="small">${label} <select id="${key}" aria-label="${label}">${options.map(n=>`<option ${n===current?'selected':''}>${n}</option>`).join('')}</select></label>`;
+}
+function engine(){
+ const f=frame(live),qs=active(f),count=sum(qs,q=>q.pages.length),pref=sum(qs,q=>q.pre),dec=sum(qs,q=>q.dec);
+ const controls=`<div class="toolbar">${selection('slots','max_num_seqs',[2,3,4],slots)} ${selection('budget','max_num_batched_tokens',[32,64,128],budget)}</div>`;
+ const lines=series(4,j=>{
+   const q=f.active[j];
+   if(!q)return `<div class="request muted"><span>${j+1}</span><span>${j<slots?'Idle':'Off'}</span><span>–</span><span>–</span><span>–</span></div>`;
+   return `<div class="request">${mark(q.i,'pill prompt',id(q.i),'Track '+q.phase)}
+    <b>${q.phase}</b><span>${q.pre}<small> / ${q.p}</small></span><span>${q.dec}<small> / ${q.d}</small></span><b>${q.pages.length}</b></div>`;
+ });
+ let msg='';
+ if(f.released.length)msg+=`<b>Released ${names(f.released)}.</b> `;
+ if(f.admitted.length)msg+=`<b>Started ${names(f.admitted)}.</b> `;
+ if(f.admitted.length&&f.work===budget&&f.waiting.length&&qs.length<slots)msg+='The token budget is full, so more requests wait despite open slots. ';
+ if(f.finishing.length)msg+=`${names(f.finishing)} ${f.finishing.length>1?'finish':'finishes'} after this step. `;
+ if(f.done.length===8)msg+='<b>All eight requests complete.</b> All pages are reusable. The model stays loaded.';
+ else if(!msg)msg=f.newPages.length?`<b>Allocated ${f.newPages.map(i=>'P'+i).join(', ')}.</b> Prompt and decode positions can occupy the same page.`:
+ '<b>Decode gets priority.</b> Any remaining token budget can process the next prompt in chunks.';
+ const pPages=sum(qs,q=>ceil(q.pre)),dPages=sum(qs,q=>q.pages.length-ceil(q.pre));
+ return heading('Watch the vLLM engine serve eight requests','Simulated workload · each request has a color. Change the limits to restart and compare.',controls)+
+ `<div class="grid live"><section class="panel bright">
+ ${rack([[qs.length,'Running','blue'],[f.waiting.length,'Waiting'],[f.done.length,'Finished','teal'],[f.work+' / '+budget,'Step tokens']])}
+ <div><div class="request head"><span>ID</span><span>Stage</span><span>Prefill KV</span><span>Decode KV</span><span>Pages</span></div>${lines}</div>
+ <div class="queue rule"><span class="label">Waiting</span>${chips(f.waiting,'Waiting')}</div>
+ <div class="queue"><span class="label">Finished</span>${chips(f.done,'Finished')}</div></section>
+ <section class="panel"><div class="between"><h2>KV pages · 16 shown</h2>${resetTrack()}</div>
+ ${pages(qs,false,f.newPages)}
+ <div class="between">${legend(['prompt','Prefill KV'],['decode','Decode KV'],['empty','Free'])}<b class="small">+${f.newPages.length} new pages</b></div>
+ <div class="sub">${pref} prompt + ${dec} decode positions · ${count} pages held<br>${pPages} allocated during prefill · ${dPages} added during decode</div>
+ </section></div>`+note(focusJob===null?msg:`<b>Request ${id(focusJob)}</b> · ${status(f,focusJob)}. ${msg}`);
+}
+
+
+const fields=[
+ ['gpu','GPU size · GiB',1,4096,.01],['util','--gpu-memory-utilization',.01,1,.01],
+ ['weights','Model weights · GiB',.01,4096,.01],['runtime','Runtime · GiB',0,4096,.01],
+ ['override','KV override · GiB',0,4096,.01],['bytes','--kv-cache-dtype',[[2,'FP16'],[1,'FP8']]],
+ ['block','--block-size',[[8,8],[16,16],[32,32]]],['maxLen','--max-model-len',1,8192],
+ ['maxSeq','--max-num-seqs',1,65536],['budget','--max-num-batched-tokens',1,1048576],
+ ['prompt','Prompt tokens',1,8192],['decode','Decode KV tokens',0,8192],
+ ['users','Concurrent users',1,1000000]
 ];
-const pageSteps=[
- ['Request A begins generating tokens.',{A:[0],B:[],C:[]},{}],
- ['Allocate fixed-size physical blocks for A.',{A:[0,1],B:[],C:[]},{A:[0,7]}],
- ['A grows. Scheduler allocates another block only when needed.',{A:[0,1,2,3],B:[],C:[]},{A:[0,7,3]}],
- ['Request B starts and receives its own KV cache blocks.',{A:[0,1,2,3],B:[0,1],C:[]},{A:[0,7,3],B:[10,2]}],
- ['Logical blocks stay contiguous even when physical blocks are scattered.',{A:[0,1,2,3],B:[0,1,2],C:[]},{A:[0,7,3],B:[10,2,9]}],
- ['Request C joins and draws from the shared free pool.',{A:[0,1,2,3],B:[0,1,2],C:[0,1]},{A:[0,7,3],B:[10,2,9],C:[5,11]}],
- ['Block tables translate each logical position to GPU block IDs.',{A:[0,1,2,3],B:[0,1,2],C:[0,1]},{A:[0,7,3],B:[10,2,9],C:[5,11]}],
- ['B finishes. Its blocks return to the free pool for reuse.',{A:[0,1,2,3],B:[],C:[0,1]},{A:[0,7,3],C:[5,11]}]
-];
-const colors={A:'a',B:'b',C:'c',D:'d',E:'e'};function renderBatch(i){let [copy,q,active,tokens,finished]=batchSteps[i];$('#batchStep').textContent=`Step ${i+1}`;$('#batchCopy').textContent=`Step ${i+1}:`;$('#batchCopy').parentNode.lastChild.textContent=' '+copy;queue.querySelectorAll('.request').forEach(el=>el.classList.toggle('live',q.includes(el.dataset.q)));slots.innerHTML=active.map(x=>`<div class="slot"><span class="slotname">${x}</span><div class="tokens">${[0,1,2,3,4,5,6,7].map(n=>`<i class="token ${n<(tokens[x]||0)?'on':''} ${n===5&&finished.includes(x)?'finish':''}"></i>`).join('')}</div></div>`).join('')||'<div style="color:var(--muted);font-size:12px">Waiting for next decode step</div>';done.innerHTML='<span class="section-label" style="margin:0 4px 0 0">Output</span>'+finished.map(x=>`<div class="request ${colors[x]} show">${x} complete</div>`).join('')}
-function renderPage(i){let [copy,logicalState,maps]=pageSteps[i];$('#pageStep').textContent=`Step ${i+1}`;$('#pageCopy').textContent=`Step ${i+1}:`;$('#pageCopy').parentNode.lastChild.textContent=' '+copy;let used={};Object.entries(maps).forEach(([s,ids])=>ids.forEach(id=>used[id]=s));pool.innerHTML=Array.from({length:12},(_,id)=>`<div class="block ${used[id]?'owner-'+used[id].toLowerCase():''}">${used[id]?used[id]+' · '+id:'FREE · '+id}</div>`).join('');let free=12-Object.keys(used).length;$('#freeCount').textContent=`${free} free`;$('#freeNote').textContent=i===7?'B releases blocks 10, 2, and 9: they immediately return to the shared pool.':`Shared free block pool: ${free} blocks await allocation.`;logical.innerHTML=Object.entries(logicalState).map(([s,ids])=>`<div class="logical"><b>Sequence ${s}</b><div class="logical-row">${[0,1,2,3].map(n=>`<i class="${ids.includes(n)?'use':''}">${n}</i>`).join('')}</div></div>`).join('');tables.innerHTML=['A','B','C'].map(s=>`<div class="table"><strong>Seq ${s}</strong><div class="mapping">${(maps[s]||[]).map((id,n)=>`<span class="map">${n}→${id}</span>`).join('')||'<span style="color:#617d91">unallocated</span>'}</div></div>`).join('')}
-let step=0,playing=true,timer;function draw(){renderBatch(step);renderPage(step);$('#progress').style.width=`${step/7*100}%`}function tick(){if(!playing)return;step=(step+1)%8;draw()}function run(){clearInterval(timer);timer=setInterval(tick,1550)}$('#toggle').onclick=()=>{playing=!playing;$('#toggle').textContent=playing?'Pause':'Play';if(playing)run()};$('#reset').onclick=()=>{step=0;draw();playing=true;$('#toggle').textContent='Pause';run()};draw();run();
-</script></body></html>
+function field([key,name,min,max,step]){
+ const attrs=`id="c-${key}" name="${key}"`;
+ const input=Array.isArray(min)?`<select ${attrs}>${min.map(([k,v])=>`<option value="${k}" ${k===defaults[key]?'selected':''}>${v}</option>`).join('')}</select>`:
+ `<input type="number" ${attrs} min="${min}" max="${max}" step="${step||1}" value="${key==='override'?'':key==='util'?'0.90':defaults[key]}" ${key==='override'?'placeholder="Auto"':'required'}>`;
+ return `<label class="field"><span>${name}</span>${input}</label>`;
+}
+function calculator(){
+ return heading('Size a KV cache for your workload','One GPU, one sequence per user, equal lengths. The estimate assumes one token per sequence in a decode-only step.')+
+ `<div class="grid calc"><section class="panel"><h2>Model, engine and workload</h2><div class="inputs">${fields.map(field).join('')}</div>
+ <p class="small">FP16 uses the model dtype. A positive override sets <code>--kv-cache-memory-bytes</code> directly. Leave blank for automatic sizing.</p></section>
+ <section class="panel" id="summary" aria-live="polite"></section></div>
+ <div id="calcNote"></div>`;
+}
+function cli(c){
+ const cache=c.override?'--kv-cache-memory-bytes '+Math.round(c.override*GiB):'--gpu-memory-utilization '+c.util.toFixed(2);
+ return `vllm serve meta-llama/Meta-Llama-3-8B \\
+  --dtype half ${cache} \\
+  --kv-cache-dtype ${c.bytes===2?'auto':'fp8'} --block-size ${c.block} \\
+  --max-model-len ${c.maxLen} --max-num-seqs ${c.maxSeq} \\
+  --max-num-batched-tokens ${c.budget}`;
+}
+function compute(){
+ const c={};
+ $('c-util').disabled=Number($('c-override').value)>0;
+
+ let invalid='';
+ for(const [key,name,min,max,step] of fields){
+   const el=$('c-'+key);c[key]=Number(el.value);
+   if(!el.disabled&&!el.validity.valid&&!invalid)invalid=`${name} must be between ${min} and ${max} in increments of ${step||1}.`;
+ }
+ const m=estimate(c);
+ $('memory').innerHTML=invalid?'<div class="validation">Enter valid values to size the GPU memory plan.</div>':memory(c,m);
+ if(invalid||m.error){
+   $('summary').innerHTML=title('info','Check the configuration')+'<div class="validation">'+(invalid||m.error)+'</div><p class="sub">Adjust the highlighted values or reset the example below.</p>';
+   $('calcNote').innerHTML='';
+   return;
+ }
+ const served=Math.min(c.users,m.concurrent),waiting=c.users-served;
+ const why=m.atLength<c.maxSeq?'KV capacity sets the ceiling.':m.atLength===c.maxSeq?'Memory and scheduling limits coincide.':'The sequence cap sets the ceiling.';
+ const memoryPer=m.perPage*m.each/MiB;
+ $('summary').innerHTML=`<h2>Estimated decode capacity</h2>
+ <div class="soft">${rack([[fmt(served),'Could run','blue'],[fmt(waiting),'Would wait'],[fmt(m.atLength),'Fit in KV']])}</div>
+ ${rows([
+ ['Current history',fmt(m.length)+' positions · '+fmt(m.each)+' pages'],
+ ['KV per sequence',fmt(memoryPer)+' MiB · '+pct(m.each*c.block-m.length,m.each*c.block)+' unused'],
+ ['At maximum length',fmt(m.atMax)+' fit in KV'],
+ ['Decode limit per step','min('+[m.atLength,c.maxSeq,c.budget].map(fmt).join(', ')+') = '+fmt(m.concurrent)]
+ ])}
+ <div class="cmd"><div class="between cmd-title">Example vLLM flags <button id="copy">Copy</button></div><pre id="command">${cli(c)}</pre></div>
+ <div class="small">${why} ${c.bytes===1?'FP8 requires backend support and appropriate scales.':'Allow room for further generation.'}</div>`;
+ $('calcNote').innerHTML='';
+
+}
+async function copy(){
+ const button=$('copy'),command=$('command');
+ try{await navigator.clipboard.writeText(command.textContent);button.textContent='Copied'}
+ catch{
+   const sel=getSelection(),range=document.createRange();
+   range.selectNodeContents(command);sel.removeAllRanges();sel.addRange(range);
+   let ok=false;try{ok=document.execCommand('copy')}catch{}
+   button.textContent=ok?'Copied':'Selection ready · Ctrl/Cmd+C';
+ }
+}
+function guide(){
+ $('assumptions').innerHTML=`
+ <h3>Present the story</h3>
+ <p>Walk through startup, then use the cache math to predict how many requests fit. In Limits, switch to 4,096 positions. In Prefill, step through position 33. Compare the two allocation policies before changing the scheduler.</p>
+ <h3>Run the engine</h3>
+ <p>At iteration 4, D finishes. At iteration 5, E starts while A, B and C decode. Select E to follow it. Lower the token budget to 32 to see chunked prefill. The 16-page window shows all blocks used by this example. The full 52 GiB pool stays allocated.</p>
+ <h3>Example requests</h3>
+ <p>All eight arrive together. One request represents one sequence. Each pair below gives prompt positions and additional decode positions.</p>
+ <div class="chips">${jobs.map(q=>pillar(q.i,id(q.i)+' · '+q.p+' + '+q.d)).join('')}</div>
+ <p>One prefill produces the first sampled output. Each later decode adds one KV position. The last sampled token is never fed back. Each snapshot shows work during an iteration. Finished requests return their pages before the next one. The cache model excludes sharing, retained prefixes, preemption and speculative decoding.</p>
+ <h3>What each limit means</h3>
+ <ul><li><code>--gpu-memory-utilization</code> sets a per-instance memory fraction. For automatic sizing, the example subtracts weights and estimated runtime costs. Actual pool sizing varies with profiling, warmup, backend and available memory.</li>
+ <li><code>--kv-cache-memory-bytes</code> explicitly sizes KV storage per GPU and overrides automatic cache sizing. The calculator converts GiB to bytes.</li>
+ <li><code>--block-size</code> sets positions per page. <code>--kv-cache-dtype</code> sets bytes per element. Supported options depend on hardware and backend.</li>
+ <li><code>--max-model-len</code> bounds prompt plus output. This example uses the original Llama 3 8B context limit of 8,192. The maximum does not reserve that much KV for every request.</li>
+ <li><code>--max-num-seqs</code> and <code>--max-num-batched-tokens</code> limit sequences and tokens in a single iteration. The toy scheduler uses decode-first chunked prefill and a first-come queue. Its four slots make the work visible. The calculator separately starts with a limit of 256.</li></ul>
+ <h3>Interpret the results</h3>
+ <p>Slot use = busy slot-iterations ÷ (slots × iterations). A prefill can take more compute than a decode. A higher slot count does not guarantee a faster GPU. Verify throughput, latency and GPU utilization on the target hardware. The examples assume one GPU, full attention, no tensor parallelism and no extra KV metadata.</p>
+ <h3>Keyboard</h3><p>Left and right change chapters. Comma and period move one step. Space plays or pauses. R restarts the chapter. F toggles full screen.</p>
+ <h3>References</h3>
+ <ul><li><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/configuration/engine_args/">vLLM engine arguments</a></li>
+ <li><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/configuration/optimization/">vLLM scheduling and chunked prefill</a></li>
+ <li><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2309.06180">PagedAttention paper</a></li>
+ <li><a target="_blank" rel="noopener" href="https://arxiv.org/html/2407.21783v3">The Llama 3 Herd of Models · Table 3</a></li></ul>`;
+}
+function bounds(){
+ return [[0,3],[0,0],[0,0],[0,5],[1,4],[1,fixed.length],[1,live.length],[0,0]][chapter];
+}
+function label(){
+ const [lo,hi]=bounds();
+ if(chapter===0)return 'Stage '+(t+1)+' / 4';
+ if(chapter===3)return t===0?'Prefill':t===5?'Released':'Decode '+t+' / 4';
+ if(chapter===4)return t+' / 4 prompts';
+ return t===hi?'Complete':'Step '+t+' / '+(hi-1);
+}
+function draw(){
+ const [lo,hi]=bounds(),hasSteps=lo!==hi;
+ $('memory').innerHTML=memory();
+ $('scene').innerHTML=[loadModel,math,limits,prefill,paging,batch,engine,calculator][chapter]();
+ $('scene').dataset.chapter=chapter;
+ $('controls').hidden=!hasSteps;$('defaults').hidden=chapter!==7;
+ $('chapterInfo').hidden=hasSteps||chapter===7;
+ $('chapterInfo').textContent=chapter===2?'Compare the three sequence lengths above.':'One page stores 16 token positions.';
+ $('back').disabled=chapter===0;
+ $('next').innerHTML=chapter===7?icon('reset')+' Start over':'Next '+icon('right');
+ if(hasSteps){
+   Object.assign($('seek'),{min:lo,max:hi,value:t});
+   $('seek').style.setProperty('--fill',100*(t-lo)/(hi-lo)+'%');
+   $('seek').setAttribute('aria-valuetext',label());$('count').textContent=label();
+   $('prev').disabled=t===lo;$('step').disabled=t===hi;
+ }
+ if(chapter===7)compute();
+}
+function pause(){clearInterval(timer);timer=null;action('play','play','Play')}
+function play(){
+ if(timer!==null){pause();return}
+ const [lo,hi]=bounds();if(lo===hi)return;
+ if(t===hi){t=lo;draw()}
+ action('play','pause','Pause');
+ timer=setInterval(()=>{
+   t++;draw();if(t===hi)pause();
+ },(chapter===0?3700:chapter===3||chapter===4?2300:1450)/Number($('speed').value));
+}
+function move(n){pause();const [lo,hi]=bounds();t=Math.min(hi,Math.max(lo,n));draw()}
+function change(next){
+ if(next<0||next>=8)return;
+ pause();chapter=next;t=initial[next];focusJob=null;limitExample=0;
+ [...$('nav').children].forEach((b,i)=>{
+   if(i===next){b.setAttribute('aria-current','step');b.scrollIntoView({block:'nearest',inline:'nearest'})}
+   else b.removeAttribute('aria-current');
+ });
+ draw();window.scrollTo(0,0);
+}
+function restart(){focusJob=null;move(bounds()[0])}
+
+function fullState(){
+ const isFull=!!document.fullscreenElement || !!document.webkitFullscreenElement;
+ action('full',isFull?'exit':'full',isFull?'Exit full screen':'Full screen');
+}
+async function fullscreen(){
+ try{
+   const root=document.documentElement;
+   if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+ }catch{ $('full').title='Use your browser’s full screen command'; }
+}
+$('nav').innerHTML=chapters.map((name,i)=>'<button data-index="'+i+'">'+name+'</button>').join('');
+$('nav').onclick=e=>{if(e.target.dataset.index!==undefined)change(Number(e.target.dataset.index))};
+$('math').insertAdjacentHTML('afterbegin',icon('book'));
+$('math').onclick=()=>{pause();$('details').showModal()};
+$('close').onclick=()=>$('details').close();
+$('full').onclick=fullscreen;
+document.addEventListener('fullscreenchange',fullState);
+document.addEventListener('webkitfullscreenchange',fullState);
+if(!document.documentElement.requestFullscreen&&!document.documentElement.webkitRequestFullscreen)$('full').hidden=true;
+action('prev','prev','Previous step');action('step','step','Next step');action('reset','reset','Restart chapter');
+action('close','close','Close guide and flags');
+$('back').innerHTML=icon('left')+' Back';
+$('reset').onclick=$('defaults').onclick=restart;
+$('play').onclick=play;$('prev').onclick=()=>move(t-1);$('step').onclick=()=>move(t+1);
+$('seek').oninput=e=>move(Number(e.target.value));
+$('speed').onchange=()=>{if(timer!==null){pause();play()}};
+
+$('next').onclick=()=>{
+ if(chapter===7){slots=4;budget=128;live=continuous;$('speed').value=1}
+ change((chapter+1)%8);
+};
+$('back').onclick=()=>change(chapter-1);
+$('scene').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='copy'){copy();return}
+ if(b.dataset.option!==undefined){limitExample=Number(b.dataset.option);draw();return}
+ if(b.dataset.step!==undefined){move(+b.dataset.step);return}
+ if(b.dataset.q!==undefined||b.id==='track'){
+   const i=Number(b.dataset.q);
+   focusJob=b.id==='track'||focusJob===i?null:i;draw();
+ }
+};
+$('scene').oninput=e=>{if(chapter===7)compute()};
+$('scene').onchange=e=>{
+ if(chapter===7){compute();return}
+ if(chapter===6&&e.target.matches('select')){
+   slots=+$('slots').value;budget=+$('budget').value;
+   live=run(slots,budget,true);focusJob=null;move(1);
+ }
+};
+document.addEventListener('keydown',e=>{
+ if($('details').open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea'))return;
+ const k=e.key.toLowerCase();
+ if(k==='arrowright')change(chapter+1);
+ else if(k==='arrowleft')change(chapter-1);
+ else if(k===' '&&!e.target.matches('button:focus-visible'))play();
+ else if(k==='r')restart();
+ else if(k==='f')fullscreen();
+ else if(k==='.'&&bounds()[1])move(t+1);
+ else if(k===','&&bounds()[1])move(t-1);
+ else return;
+ e.preventDefault();
+});
+guide();fullState();change(0);
+</script>
+</body>
+</html>
